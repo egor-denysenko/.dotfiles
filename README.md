@@ -23,7 +23,18 @@ chezmoi init https://github.com/egor-denysenko/dotfiles.git && chezmoi apply -v
 | `dot_config/scripts` | Utility scripts |
 | `dot_config/pi/agent` | Pi coding agent config (extensions, themes, models) |
 | `dot_config/pig/agent` | Separate PiG config, UI extensions, theme, and keybindings |
-| `dot_agents/skills` | Agent skills (synced to `~/.agents/skills/`; pi gets them via a symlink in `~/.pi/agent/skills/`) |
+| `dot_agents/skills` | Agent skills (synced to `~/.agents/skills/`, which pi and opencode discover natively) |
+| `archive/` | Repo-only parking lot for retired files; ignored by chezmoi, never deployed |
+
+## Retired but archived
+
+`archive/` keeps files that are no longer wired up, so the decision to delete is
+still visible in history:
+
+- `archive/pi-providers/{lmstudio,llmrouter}.ts` — provider extensions that were
+  never imported by `providers/index.ts`.
+- `archive/scripts/{hibernate,open-terminal}.sh` — unreferenced helpers; Sway
+  calls `systemctl hibernate` and the terminal directly.
 
 ## PiG UI configuration
 
@@ -99,7 +110,7 @@ Uses `.chezmoi.toml.tmpl` for machine-type (personal/work) and theme (dark/light
 
 ## Local dictation (Fedora + Sway)
 
-Hold **Super+Shift+V** to record, then release all three keys to transcribe locally and type into the focused field. The configuration uses Whisper `large-v3-turbo` on the AMD iGPU through Vulkan — enabled rootlessly with the `Environment=VOXTYPE_GPU=1` drop-in in `~/.config/systemd/user/voxtype.service.d/` — and `wtype` with clipboard fallback. Speech is transcribed in its original language, not translated. The language is pinned with **Super+Shift+l** or a click on the Waybar module (`~/.local/bin/voxtype-lang` cycles English → Italiano → auto); a pinned language skips Whisper's detection pass, which costs time and can misfire on short clips. `small`, `small.en`, and `base.en` remain available for comparison (`voxtype record start --model small`). Evdev hotkeys, cloud transcription, and automatic submission are disabled; no `input` group membership or `ydotool` is needed.
+Hold **Super+Shift+V** to record, then release all three keys to transcribe locally and type into the focused field. The configuration uses Whisper `large-v3-turbo` on the AMD iGPU through Vulkan — enabled rootlessly with the `Environment=VOXTYPE_GPU=1` drop-in in `~/.config/systemd/user/voxtype.service.d/` — and `wtype` with clipboard fallback. Speech is transcribed in its original language, not translated. The language is pinned with **Super+Shift+b** or a click on the Waybar module (`~/.local/bin/voxtype-lang` cycles English → Italiano → auto); a pinned language skips Whisper's detection pass, which costs time and can misfire on short clips. `small`, `small.en`, and `base.en` remain available for comparison (`voxtype record start --model small`). Evdev hotkeys, cloud transcription, and automatic submission are disabled; no `input` group membership or `ydotool` is needed.
 
 Install the latest stable [official Voxtype RPM](https://github.com/peteonrails/voxtype/releases/latest) with DNF after verifying its release signature. Fedora integration packages are `wtype`, `wl-clipboard`, `libnotify`, and `pipewire-alsa`. Chezmoi manages configuration only: it does not install packages, download models, or enable the service.
 

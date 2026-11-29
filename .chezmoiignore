@@ -74,3 +74,6 @@ AGENTS.md
 
 # Keep opencode JSONC config out of the repo for now.
 .config/opencode/opencode.jsonc
+
+# Repo-only archive: never applied to the home directory.
+archive/
