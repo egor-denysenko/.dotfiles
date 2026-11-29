@@ -16,14 +16,14 @@
 third_party_skills:
   mattpocock-skills:
     source: mattpocock/skills
-    ref: v1.3.1
+    ref: v1.3.2
     skills:
       # ---
       - teach
       - retro
   cursor-skills:
     source: cursor/plugins
-    ref: df581122cde1
+    ref: b7b93c36be9b
     skills:
       - deslop
       - how
