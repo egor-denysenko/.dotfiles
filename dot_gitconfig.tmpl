@@ -12,18 +12,23 @@
 {{- end }}
 [core]
 	editor = nvim
+	pager = delta
 	sparseCheckout = true
 	excludesfile = ~/.gitignore_global
+[interactive]
+	diffFilter = delta --color-only
 [commit]
 	gpgsign = {{ if eq .machine "personal" }}true{{ else }}false{{ end }}
 [push]
 	autoSetupRemote = true
 	default = current
 [diff]
-	tool = delta
+	tool = nvim
 [merge]
 	tool = nvim
 [mergetool]
+	prompt = false
+[difftool]
 	prompt = false
 [delta]
 	line-numbers = true
