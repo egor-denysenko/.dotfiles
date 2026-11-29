@@ -30,14 +30,14 @@ Pi documentation (read only when the user asks about pi itself, its SDK, extensi
 - When working on pi topics, read the docs and examples, and follow .md cross-references before implementing
 - Always read pi .md files completely and follow links to related docs (e.g., tui.md for TUI API details)
 
-## Native MCP scaffold
+## MCP servers
 
-Read [`~/.pi/agent/MCP.md`](~/.pi/agent/MCP.md) and the current
-[official MCP documentation](https://pi.dev/docs/latest/mcp) before adding servers.
-No servers are provisioned by this scaffold; do not install an MCP adapter.
+No global MCP servers are configured. `PI_CODING_AGENT_DIR=~/.config/pi/agent`, so
+personal servers belong in `~/.config/pi/agent/mcp.json` (not tracked here, because
+entries carry credentials and machine paths). Add one with `pi mcp add`, then run
+`pi mcp list` and `/reload` in an existing session.
 
-The empty `~/.pi/agent/mcp.json` is managed with chezmoi's `create_` attribute so
-later applies do not overwrite personal server entries. This installation sets
-`PI_CODING_AGENT_DIR=~/.config/pi/agent`; its `mcp.json` links to that file.
-Keep personal server configuration and credentials out of the dotfiles source.
-After adding a server, run `pi mcp list`, then `/reload` in an existing session.
+The Fontemple-only `gograph` server is not in `mcp.json`. The `gograph` extension
+registers it for a session on demand: `gograph_connect` (model) or `/gograph on`
+(user), gated on a `tools/go.tool.mod` marker in the project. Prefer that pattern
+for any other expensive, project-specific server.

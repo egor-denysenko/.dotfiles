@@ -121,9 +121,16 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** The server answered, but not with a model list (5xx, HTML loading page).
+ * Retrying within a second cannot fix that, so the loop bails out instead. */
+/** A 5xx or the gateway's lazy-loading page: retrying a second later will not
+ * help when we have a cached catalog to serve instead. */
+class UnusableResponseError extends Error {}
+
 async function fetchLitellmModels(
   baseUrl: string,
   apiKey: string,
+  { retryUnusable = false }: { retryUnusable?: boolean } = {},
 ): Promise<Array<Record<string, unknown>>> {
   const normalized = baseUrl.replace(/\/+$/, "");
   const endpoint = normalized.endsWith("/v1")
@@ -132,7 +139,8 @@ async function fetchLitellmModels(
 
   log(`fetching models from ${endpoint}`);
 
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       const response = await fetch(endpoint, {
         headers: { Authorization: `Bearer ${apiKey}` },
@@ -144,24 +152,33 @@ async function fetchLitellmModels(
         text.trim().startsWith("<!DOCTYPE html>") || text.includes("Sablier");
 
       if (!response.ok || loadingPage) {
-        log(`attempt ${attempt}/3 returned an unusable response`);
-      } else {
-        const payload = JSON.parse(text) as ModelsResponse;
-        if (Array.isArray(payload.data)) {
-          log(`fetched ${payload.data.length} models from server`);
-          await writeCatalog("llmgateway-models", payload.data);
-          return payload.data;
-        }
-        log(`attempt ${attempt}/3 returned no model data`);
+        throw new UnusableResponseError(
+          `attempt ${attempt}/${maxAttempts} returned an unusable response (${response.status})`,
+        );
       }
+
+      const payload = JSON.parse(text) as ModelsResponse;
+      if (!Array.isArray(payload.data)) {
+        throw new UnusableResponseError(`attempt ${attempt}/${maxAttempts} returned no model data`);
+      }
+
+      log(`fetched ${payload.data.length} models from server`);
+      await writeCatalog("llmgateway-models", payload.data);
+      return payload.data;
     } catch (error) {
-      log(`attempt ${attempt}/3 failed: ${error}`);
+      log(String(error));
+      const unusable = error instanceof UnusableResponseError;
+      if (unusable && !retryUnusable) return readCachedModels();
     }
 
-    if (attempt < 3) await sleep(1000);
+    if (attempt < maxAttempts) await sleep(1000);
   }
 
   log("model fetch retries exhausted; using cached catalog");
+  return readCachedModels();
+}
+
+function readCachedModels(): Promise<Array<Record<string, unknown>>> {
   return readCatalog<Record<string, unknown>>("llmgateway-models", isLiteLlmModel);
 }
 
@@ -223,39 +240,55 @@ export default async function (pi: ExtensionAPI) {
     return;
   }
 
-  const remoteModels = await fetchLitellmModels(baseUrl, apiKey).catch((e) => {
-    log(`initial fetch failed: ${e}`);
-    return [] as Array<Record<string, unknown>>;
-  });
-  if (remoteModels.length === 0) {
-    log("no models returned from server — provider not registered");
-    return;
-  }
+  // Register from the cached catalog immediately. The gateway sits behind a
+  // lazy-loading proxy, so a cold /models request can take seconds; blocking
+  // startup on it made every `pi` launch wait for the network.
+  let models = buildModels(await readCachedModels(), config);
 
-  const models = buildModels(remoteModels, config);
   if (models.length === 0) {
-    log("all fetched models filtered out — provider not registered");
-    return;
+    // Nothing cached yet, so a slow-starting gateway is the only chance to
+    // register at all: retry unusable responses here.
+    const remoteModels = await fetchLitellmModels(baseUrl, apiKey, { retryUnusable: true })
+      .catch((e) => {
+        log(`initial fetch failed: ${e}`);
+        return [] as Array<Record<string, unknown>>;
+      });
+    models = buildModels(remoteModels, config);
+    if (models.length === 0) {
+      log("no models available — provider not registered");
+      return;
+    }
+  } else {
+    log(`registering from cached catalog (${models.length} models)`);
   }
 
-  log(`registering provider with ${models.length} models`);
+  const registered = models;
+
+  // Pi may ask for a refresh several times while building its model scopes;
+  // share one request instead of hitting the gateway once per ask.
+  let inFlight: Promise<typeof registered> | null = null;
+  const refresh = (): Promise<typeof registered> => {
+    inFlight ??= (async () => {
+      log("refreshing models...");
+      try {
+        const built = buildModels(await fetchLitellmModels(baseUrl, apiKey), config);
+        log(`refresh complete: ${built.length} models`);
+        return built.length > 0 ? built : registered;
+      } catch (e) {
+        log(`refresh failed: ${e}`);
+        return registered;
+      }
+    })().finally(() => {
+      inFlight = null;
+    });
+    return inFlight;
+  };
 
   pi.registerProvider("llmgateway", {
     baseUrl,
     apiKey,
     api: "openai-completions",
-    models,
-    async refreshModels(ctx) {
-      log("refreshing models...");
-      try {
-        const freshModels = await fetchLitellmModels(baseUrl, apiKey);
-        const built = buildModels(freshModels, config);
-        log(`refresh complete: ${built.length} models`);
-        return built;
-      } catch (e) {
-        log(`refresh failed: ${e}`);
-        return models;
-      }
-    },
+    models: registered,
+    refreshModels: refresh,
   });
 }

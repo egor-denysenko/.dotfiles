@@ -104,7 +104,7 @@ export default async function (pi: ExtensionAPI) {
   }
 
   pi.registerProvider(PROVIDER, {
-    name: "Aperture Local Bridge"
+    name: "Aperture Local Bridge",
     baseUrl: BASE_URL,
     apiKey: "-",
     authHeader: false,

@@ -80,8 +80,10 @@ Scripts prefixed with `executable_run_once_` in `dot_config/scripts/` are deploy
 | Script | Purpose |
 |--------|---------|
 | `executable_run_once_ensure_agents_skills_dir.sh` | Creates `~/.agents/skills/` |
-| `executable_run_once_symlink_pi_skills.sh` | Symlinks `~/.pi/agent/skills/` → `~/.agents/skills/` |
-| `executable_run_once_patch_pi_offline_export.sh` | Patches pi-coding-agent's export-html to include system prompt snapshots |
+
+Pi discovers `~/.agents/skills/` natively (see `docs/skills.md` in the installed
+package), so no symlink into the agent directory is needed. `PI_CODING_AGENT_DIR`
+is `~/.config/pi/agent` (set in `dot_zshenv`); the legacy `~/.pi/agent` tree is gone.
 
 ---
 
