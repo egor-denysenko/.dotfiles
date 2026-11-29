@@ -199,19 +199,6 @@ return {
           },
         },
 
-        yamlls = {
-          settings = {
-            yaml = {
-              schemas = {
-                ['https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/master-standalone-strict/deployment-apps-v1.json'] = {
-                  '**/deployment.yaml',
-                  '**/deployment.yml',
-                },
-              },
-            },
-          },
-        },
-
         tinymist = {
           root_dir = function(fname)
             return require('lspconfig.util').root_pattern('.git', 'Makefile', 'template.typ')(fname)
@@ -223,25 +210,12 @@ return {
         },
       }
 
-      -- Register custom pyrefly server configuration
-      local configs = require('lspconfig.configs')
-      if not configs.pyrefly then
-        configs.pyrefly = {
-          default_config = {
-            cmd = { 'pyrefly-langserver', '--stdio' },
-            filetypes = { 'python' },
-            root_dir = require('lspconfig.util').root_pattern('pyproject.toml', 'setup.py', 'requirements.txt', '.git'),
-            single_file_support = true,
-          },
-        }
-      end
-
-      -- Setup pyrefly manually since it is a custom server not managed by Mason
-      if servers.pyrefly then
-        local pyrefly_opts = type(servers.pyrefly) == 'table' and servers.pyrefly or {}
-        pyrefly_opts.capabilities = vim.tbl_deep_extend('force', {}, capabilities, pyrefly_opts.capabilities or {})
-        require('lspconfig').pyrefly.setup(pyrefly_opts)
-      end
+      -- Pyrefly is enabled through nvim-lspconfig's bundled runtime config (cmd: `pyrefly lsp`);
+      -- only our settings and capabilities need to be layered on top.
+      local pyrefly_opts = servers.pyrefly
+      pyrefly_opts.capabilities = vim.tbl_deep_extend('force', {}, capabilities, pyrefly_opts.capabilities or {})
+      vim.lsp.config('pyrefly', pyrefly_opts)
+      vim.lsp.enable('pyrefly')
 
       -- Ensure the servers and tools above are installed
       --  To check the current status of installed tools and/or manually install
@@ -251,7 +225,7 @@ return {
       --  You can press `g?` for help in this menu.
       require('mason').setup()
 
-      -- Exclude pyrefly from Mason as it is not in the Mason registry
+      -- Pyrefly comes from the system install (`uv tool install pyrefly`), not Mason.
       local ensure_installed = vim.tbl_filter(function(name)
         return name ~= 'pyrefly'
       end, vim.tbl_keys(servers or {}))
