@@ -22,7 +22,7 @@ available_models = ["small", "small.en", "base.en"]
 # language = "en"
 # Constrained auto-detect between the two languages actually spoken; much
 # cheaper and more reliable on short clips than open "auto" over ~99 languages.
-# Pinning with Super+Shift+l (voxtype-lang) skips the detection pass entirely.
+# Pinning with Super+Shift+b (voxtype-lang) skips the detection pass entirely.
 language = "en"
 translate = false
 # Off: the docs warn large-v3-turbo can repeat phrases with the shortened

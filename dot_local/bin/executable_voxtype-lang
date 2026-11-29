@@ -4,7 +4,7 @@
 #   voxtype-lang        cycle: en -> it -> auto -> en
 #   voxtype-lang it     pin directly (en | it | auto)
 #
-# Bound in sway to Super+Shift+l and to a click on the waybar voxtype module.
+# Bound in sway to Super+Shift+b and to a click on the waybar voxtype module.
 #
 # Why a restart: `voxtype record start` has a per-call --model override but no
 # per-call --language override (src/cli/record.rs) — language is read from the
