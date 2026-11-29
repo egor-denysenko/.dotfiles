@@ -44,3 +44,6 @@ fi
 # keeps the CLI (`voxtype transcribe`) on the same binary. Remove both to go
 # back to the AVX2 CPU binary.
 export VOXTYPE_GPU=1
+# rustup lives outside the PATH chezmoi does not manage; guard it so a machine
+# without rustup still gets a clean zshenv.
+[[ -f $HOME/.cargo/env ]] && . "$HOME/.cargo/env"

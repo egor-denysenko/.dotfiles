@@ -167,7 +167,10 @@ fi
 fi
 
 } always {
-  eval $__fzf_key_bindings_options
+  # The snapshot includes the `zle` option, which zsh refuses to set outside of
+  # ZLE and complains about on every shell start. Restoring it is unnecessary
+  # (the shell manages it), so the harmless error is discarded.
+  eval $__fzf_key_bindings_options 2>/dev/null
   'unset' '__fzf_key_bindings_options'
 }
 ### end: key-bindings.zsh ###
@@ -643,8 +646,8 @@ bindkey '^I' fzf-completion
 fi
 
 } always {
-  # Restore the original options.
-  eval $__fzf_completion_options
+  # Restore the original options (see the note above about the `zle` option).
+  eval $__fzf_completion_options 2>/dev/null
   'unset' '__fzf_completion_options'
 }
 ### end: completion.zsh ###

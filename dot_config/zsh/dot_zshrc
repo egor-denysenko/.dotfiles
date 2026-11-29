@@ -32,7 +32,7 @@ setopt SHARE_HISTORY        # Share history between different sessions
 WORDCHARS=${WORDCHARS//[\/]}
 
 # Keybindings (The right mode) joking just trying it out.
-bindkey -v 
+bindkey -v
 
 # -----------------
 # 3. Third-Party Tool Init
@@ -68,18 +68,118 @@ if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}}/.zimrc} 
   source ${ZIM_HOME}/zimfw.zsh init
 fi
 
+# Completion system (replaces zim's completion module). Must run before the
+# modules load: fzf-tab needs an initialised completion system.
+[[ -f $ZDOTDIR/completions.zsh ]] && source $ZDOTDIR/completions.zsh
+
 # Load the initialized modules
 source ${ZIM_HOME}/init.zsh
 
-# Add this to the end of .zshrc
-if command -v starship &> /dev/null; then
-  eval "$(starship init zsh)"
+# -----------------
+# 6. Prompt
+# -----------------
+# `starship init zsh` costs ~5ms on every shell start and its output only
+# changes when the binary does, so keep a copy in the cache directory.
+if (( $+commands[starship] )); then
+  () {
+    local cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/starship-init.zsh"
+    if [[ ! -s ${cache} || ${cache} -ot ${commands[starship]} ]]; then
+      mkdir -p ${cache:h} && starship init zsh >| ${cache}
+    fi
+    [[ -s ${cache} ]] && source ${cache}
+  }
 fi
 
+# -----------------
+# 7. WezTerm integration
+# -----------------
+# /etc/profile.d/wezterm.sh re-derives constant values (user, host, tmux state)
+# on every prompt: five forks and five writes, ~22ms per command. They never
+# change, so build the escape sequence once and emit it in a single write.
+if (( $+functions[__wezterm_user_vars_precmd] )); then
+  typeset -g _wezterm_user_vars_seq=""
+  typeset -gi _wezterm_user_vars_ready=0
+
+  # Built on the first prompt rather than at startup: shells that never draw a
+  # prompt (zsh -i -c ..., tmux popups) skip the work entirely.
+  _wezterm_build_user_vars_seq() {
+    local pre post user_b64 host_b64 tmux_b64 host
+    local -a pairs
+    local i
+
+    if [[ -n ${TMUX-} ]]; then
+      # <https://github.com/tmux/tmux/wiki/FAQ#what-is-the-passthrough-escape-sequence-and-how-do-i-use-it>
+      pre=$'\033Ptmux;\033\033]1337;SetUserVar='
+      post=$'\007\033\\'
+      tmux_b64=MQ==
+    else
+      pre=$'\033]1337;SetUserVar='
+      post=$'\007'
+      tmux_b64=MA==
+    fi
+
+    if hash base64 2>/dev/null; then
+      # $USER avoids a fork; the host file is read by a builtin.
+      if [[ -r /proc/sys/kernel/hostname ]]; then
+        host=$(< /proc/sys/kernel/hostname)
+      else
+        host=${HOSTNAME:-unknown}
+      fi
+      user_b64=$(print -rn -- "${USER:-$(id -un 2>/dev/null)}" | base64)
+      host_b64=$(print -rn -- "${host}" | base64)
+
+      pairs=(
+        WEZTERM_PROG ""
+        WEZTERM_USER "${user_b64}"
+        WEZTERM_IN_TMUX "${tmux_b64}"
+        WEZTERM_HOST "${host_b64}"
+      )
+      for (( i = 1; i <= $#pairs; i += 2 )); do
+        _wezterm_user_vars_seq+="${pre}${pairs[i]}=${pairs[i+1]}${post}"
+      done
+    fi
+
+    _wezterm_user_vars_ready=1
+  }
+
+  __wezterm_user_vars_precmd() {
+    (( _wezterm_user_vars_ready )) || _wezterm_build_user_vars_seq
+    printf '%s' "${_wezterm_user_vars_seq}"
+  }
+fi
+
+# OSC 7 is all wezterm needs to know the working directory; skip the
+# `wezterm set-working-directory` fork (~6ms per command).
+if (( $+functions[__wezterm_osc7] )); then
+  __wezterm_osc7() {
+    printf '\033]7;file://%s%s\033\\' "${HOSTNAME}" "${PWD}"
+  }
+fi
+
+# -----------------
+# 8. Local overrides
+# -----------------
 # Machine-local overrides that should not be managed by chezmoi.
 [[ -f $ZDOTDIR/local.zsh ]] && source $ZDOTDIR/local.zsh
 
+# -----------------
+# 9. Worktrunk (`wt`)
+# -----------------
+# Its shell integration is ~13ms of init for a wrapper that is used
+# interactively; load it on first use. Completing `wt` before first use won't
+# offer candidates, but pressing Enter once fixes that for the session.
+if (( $+commands[wt] )); then
+  wt() {
+    unfunction wt 2>/dev/null
+    eval "$(command wt config shell init zsh 2>/dev/null)"
+    (( $+functions[wt] )) || wt() { command wt "$@" }
+    wt "$@"
+  }
+fi
+
 # Refresh Vite+ PATH priority and load completions after shell initialization.
+# This re-runs the env script on purpose: the first pass (in .zshenv) only fixes
+# PATH, while this one registers `vp` completions now that compinit has run.
 if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/vite-plus/env" ]]; then
   . "${XDG_CONFIG_HOME:-$HOME/.config}/vite-plus/env"
 fi

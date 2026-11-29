@@ -5,16 +5,14 @@ zmodule utility        # Colorizes ls/grep and adds 'mkcd', etc.
 
 # --- Development & Tools ---
 zmodule git            # Handful of shorthand aliases (gst, gco, etc.)
-zmodule git-info       # Pulls git status data for your prompt
 zmodule archive        # Extract any file type with one command: 'extract <file>'
 zmodule duration-info  # Measures how long a command took (e.g., '3s')
 
-# --- Prompt ---
-zmodule prompt-pwd     # Formats the current working directory to be used by prompts.
-
 # --- Completion System ---
+# compinit lives in completions.zsh instead of the completion module, which
+# stat'ed every fpath entry on each shell start (~13ms). git-info and
+# prompt-pwd are gone because starship owns the prompt.
 zmodule zsh-users/zsh-completions --fpath src  # Extra completion definitions
-zmodule completion                             # Zim's smart completion engine (calls compinit)
 zmodule Aloxaf/fzf-tab                         # REPLACES the clunky tab menu with fzf!
 zmodule djui/alias-tips                        # Nudges into using aliases
 
