@@ -28,3 +28,5 @@ pi_agent:
         - ../../../projects/oss_forks/rpiv-mono-fork
         - npm:pi-btw@0.8.0
         - npm:pi-svgp@0.1.0
+        # Unpinned: autoresearch extension; pin explicitly if it ever breaks.
+        - npm:pi-autoresearch

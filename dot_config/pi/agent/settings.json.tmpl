@@ -26,13 +26,8 @@
   "defaultProvider": {{ get . "pi_private_default_provider" | default "openai" | quote }},
   "defaultModel": {{ get . "pi_private_default_model" | default "gpt-6.1-sol" | quote }},
   "compaction": {
-    "enabled": false,
-    "reserveTokens": 16384,
-    "keepRecentTokens": 20000,
-    "modelOverrides": {
-      "openai/gpt-6.1-sol": {
-        "reserveTokens": 122000
-      }
-    }
+    "enabled": true,
+    "reserveTokens": 300000,
+    "keepRecentTokens": 100000
   }
 }
