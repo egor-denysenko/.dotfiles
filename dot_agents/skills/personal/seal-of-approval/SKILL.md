@@ -6,12 +6,14 @@ disable-model-invocation: true
 
 # seal-of-approval
 
-Approve the PR with this GIF as the only review comment. No review, no checks.
+Approve the PR with the seal GIF as the only review comment. No review, no checks.
 
-Use the PR the user names, otherwise the one of the current branch. Write the alt text in the PR's language:
+Run the `seal-of-approval` script (on PATH, so it works outside the skill too):
 
 ```bash
-gh pr review <pr> --approve --body "![<alt text>](https://media1.tenor.com/m/OgZ2dyl2uTAAAAAC/seal-seal-of-approval.gif)"
+seal-of-approval [PR] "<alt text>"
 ```
 
-If GitHub refuses, report the error and stop. Reply with the PR link.
+Use the PR the user names; omit `PR` for the current branch's PR. Write the alt
+text in the PR's language. If the script fails, report the error and stop.
+Otherwise reply with the PR link it prints.

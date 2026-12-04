@@ -73,6 +73,10 @@ Run `dji-dictation doctor` in the Sway session to check receiver IDs, the live l
 
 Validation: `cd scripts/voxtype-spinner && go test -race ./... && go vet ./...`.
 
+## seal-of-approval
+
+`dot_local/bin/executable_seal-of-approval` deploys to `~/.local/bin/seal-of-approval` (first on PATH). It approves a PR with the seal GIF as the only review comment: `seal-of-approval [PR] [ALT TEXT]`. `PR` defaults to the current branch; `ALT TEXT` defaults to "Seal of approval" and should be in the PR's language. Written in the POSIX subset, so it works under `sh`, `bash`, and `zsh`. The `seal-of-approval` skill is a thin wrapper around it.
+
 ## run_once scripts
 
 Scripts prefixed with `executable_run_once_` in `dot_config/scripts/` are deployed to `~/.config/scripts/` and run once on `chezmoi apply`. Chezmoi tracks execution state — they won't re-run unless you clear `~/.local/share/chezmoi/run_once/`.

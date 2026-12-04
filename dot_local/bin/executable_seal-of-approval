@@ -1,0 +1,33 @@
+#!/bin/sh
+# Approve a PR with the seal-of-approval GIF as the only review comment.
+# Written in the POSIX subset so it runs under sh, bash, and zsh.
+#
+#   seal-of-approval [PR] [ALT TEXT]
+#
+# PR is anything `gh pr` accepts (number, URL, branch); omit it to use the
+# current branch's PR. ALT TEXT should be in the PR's language.
+set -eu
+
+GIF='https://media1.tenor.com/m/OgZ2dyl2uTAAAAAC/seal-seal-of-approval.gif'
+
+pr=${1:-}
+alt=${2:-Seal of approval}
+body="![$alt]($GIF)"
+
+# One place to handle "explicit PR" vs "current branch" for both gh calls.
+gh_pr() {
+    subcommand=$1
+    shift
+    if [ -n "$pr" ]; then
+        gh pr "$subcommand" "$pr" "$@"
+    else
+        gh pr "$subcommand" "$@"
+    fi
+}
+
+if ! gh_pr review --approve --body "$body"; then
+    echo "seal-of-approval: GitHub refused the approval; nothing else changed." >&2
+    exit 1
+fi
+
+gh_pr view --json url --jq .url
