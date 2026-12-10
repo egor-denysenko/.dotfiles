@@ -3,8 +3,19 @@
 # Read stdout only: chezmoi writes warnings to stderr (e.g. "config file
 # template has changed"), and capturing those here blocked every commit
 # even with a perfectly clean tree.
+#
+# RUNTIME_OWNED lists files that another program rewrites while chezmoi also
+# manages them. Pi re-adds lastChangelogVersion and extensionChangelogVersions
+# to its settings.json on every extension update, so drift there is expected
+# and must not block every later commit. `chezmoi diff` still reports it.
+RUNTIME_OWNED=".config/pi/agent/settings.json"
+export RUNTIME_OWNED
+
 if command -v chezmoi >/dev/null 2>&1; then
-    DIFF=$(chezmoi diff 2>/dev/null)
+    DIFF=$(chezmoi diff 2>/dev/null | awk '
+        /^diff --git / { skipping = index($0, "a/" ENVIRON["RUNTIME_OWNED"]) }
+        !skipping
+    ')
     if [ -n "$DIFF" ]; then
         echo "⚠ chezmoi diff detected (target state differs from actual state):"
         echo "$DIFF"

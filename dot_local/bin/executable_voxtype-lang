@@ -54,6 +54,17 @@ case "$next" in
 esac
 
 voxtype config set whisper.language "$next" >/dev/null
+
+# `voxtype config set` rewrites ~/.config/voxtype/config.toml, which chezmoi
+# also manages. Mirror the value into the source tree so the toggle does not
+# leave drift behind: the pre-commit hook refuses to commit while
+# `chezmoi diff` is non-empty, so one keypress would otherwise block every
+# later commit. The repo change is committed whenever the user next commits.
+src="$HOME/.local/share/chezmoi/dot_config/voxtype/config.toml"
+if [ -f "$src" ]; then
+    sed -i -E "s/^language = .*/language = \"$next\"/" "$src"
+fi
+
 systemctl --user restart voxtype
 
 # The daemon reloads its model on restart; wait until it takes work again so a
