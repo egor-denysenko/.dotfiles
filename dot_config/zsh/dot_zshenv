@@ -15,6 +15,11 @@ export PI_TELEMETRY=0
 export PI_SKIP_VERSION_CHECK=1
 export PI_VCC_CONFIG_PATH=$PI_CODING_AGENT_DIR/pi-vcc-config.json
 
+# ripgrep only reads its rc file via this variable. Without it ~/.ripgreprc is
+# dead config, so rg silently skips dotfiles (.github/, .envrc, .zshrc) and
+# searches look empty.
+export RIPGREP_CONFIG_PATH=$HOME/.ripgreprc
+
 export GOPATH=$HOME/go
 export GOPROXY="https://proxy.golang.org/"
 
