@@ -29,7 +29,7 @@ return {
           -- In this case, we create a function that lets us more easily define mappings specific
           -- for LSP related items. It sets the mode, buffer and description for us each time.
           local map = function(keys, func, desc)
-            vim.keymap.set('n', keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
+            vim.keymap.set('n', keys, func, { buf = event.buf, desc = 'LSP: ' .. desc })
           end
 
           -- Jump to the definition of the word under your cursor.
@@ -201,8 +201,7 @@ return {
 
         tinymist = {
           root_dir = function(fname)
-            return require('lspconfig.util').root_pattern('.git', 'Makefile', 'template.typ')(fname)
-              or require('lspconfig.util').path.dirname(fname)
+            return vim.fs.root(fname, { '.git', 'Makefile', 'template.typ' }) or vim.fs.dirname(fname)
           end,
           settings = {
             exportPdf = 'onType',
@@ -210,11 +209,17 @@ return {
         },
       }
 
-      -- Pyrefly is enabled through nvim-lspconfig's bundled runtime config (cmd: `pyrefly lsp`);
-      -- only our settings and capabilities need to be layered on top.
-      local pyrefly_opts = servers.pyrefly
-      pyrefly_opts.capabilities = vim.tbl_deep_extend('force', {}, capabilities, pyrefly_opts.capabilities or {})
-      vim.lsp.config('pyrefly', pyrefly_opts)
+      -- Register each server through Neovim's native LSP config, layering
+      -- capabilities onto its bundled nvim-lspconfig runtime config.
+      for name, config in pairs(servers) do
+        if type(config) ~= 'table' then
+          config = {}
+        end
+        config.capabilities = vim.tbl_deep_extend('force', {}, capabilities, config.capabilities or {})
+        vim.lsp.config(name, config)
+      end
+
+      -- Pyrefly comes from the system install (`uv tool install pyrefly`), not Mason.
       vim.lsp.enable('pyrefly')
 
       -- Ensure the servers and tools above are installed
@@ -238,26 +243,8 @@ return {
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
-      -- Mason-lspconfig 2.x auto-enables installed servers; register the YAML
-      -- schema through Neovim's native LSP config so it is present at startup.
-      vim.lsp.config('yamlls', servers.yamlls)
-
-      require('mason-lspconfig').setup {
-        handlers = {
-          function(server_name)
-            -- Skip custom servers not supported/installed by Mason
-            if server_name == 'pyrefly' then
-              return
-            end
-            local server = servers[server_name] or {}
-            -- This handles overriding only values explicitly passed
-            -- by the server configuration above. Useful when disabling
-            -- certain features of an LSP (for example, turning off formatting for tsserver)
-            server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
-            require('lspconfig')[server_name].setup(server)
-          end,
-        },
-      }
+      -- Mason-lspconfig 2.x auto-enables installed servers via vim.lsp.enable().
+      require('mason-lspconfig').setup {}
     end,
   },
 }

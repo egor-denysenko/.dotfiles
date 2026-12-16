@@ -23,7 +23,8 @@ vim.api.nvim_create_user_command('ThisIsFine', function()
   })
 
   -- bash -c ensures read -s -n1 works (zsh uses different read flags)
-  vim.fn.termopen('bash ' .. vim.fn.shellescape(art) .. '; echo; echo -n "  Press any key to close  "; bash -c "read -s -n1"', {
+  vim.fn.jobstart('bash ' .. vim.fn.shellescape(art) .. '; echo; echo -n "  Press any key to close  "; bash -c "read -s -n1"', {
+    term = true,
     on_exit = function()
       if vim.api.nvim_win_is_valid(win) then
         vim.api.nvim_win_close(win, true)
