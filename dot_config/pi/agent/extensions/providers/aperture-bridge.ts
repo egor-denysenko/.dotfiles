@@ -6,7 +6,7 @@ const GATEWAY_URL = process.env.APERTURE_BRIDGE_ENDPOINT ?? "http://localhost:89
 const BASE_URL = `${GATEWAY_URL.replace(/\/+$/, "")}/v1`;
 const PROVIDER = "aperture-bridge";
 
-type ApiRoute = "openai-completions" | "openai-responses" | "anthropic-messages" | "bedrock-converse-stream";
+type ApiRoute = "openai-completions" | "openai-responses" | "anthropic-messages";
 type ModelRecord = Record<string, unknown> & { id: string };
 type ModelsResponse = { data?: unknown };
 type ApiModel = {
@@ -36,12 +36,10 @@ function apiForEndpoints(endpoints: unknown): ApiRoute | undefined {
   if (endpoints.includes("/v1/responses")) return "openai-responses";
   if (endpoints.includes("/v1/chat/completions")) return "openai-completions";
   if (endpoints.includes("/v1/messages")) return "anthropic-messages";
-  if (endpoints.includes("/bedrock/model/{model}/converse-stream")) return "bedrock-converse-stream";
 }
 
 function routeBaseUrl(api: ApiRoute): string {
   if (api === "anthropic-messages") return GATEWAY_URL;
-  if (api === "bedrock-converse-stream") return `${GATEWAY_URL}/bedrock`;
   return BASE_URL;
 }
 

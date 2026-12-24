@@ -59,14 +59,16 @@ class ApertureBridgeTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 (root / "home").mkdir()
-                extension = root / "pig/agent/extensions/aperture-bridge"
+                extension = root / "pi/agent/extensions/aperture-bridge"
                 extension.mkdir(parents=True)
                 (extension / "index.ts").symlink_to(PROVIDERS / "aperture-bridge.ts")
                 (extension / "catalog-cache.ts").symlink_to(PROVIDERS / "catalog-cache.ts")
-                env = dict(os.environ, HOME=str(root / "home"), PIG_HOME=str(root / "pig"),
+                env = dict(os.environ, HOME=str(root / "home"),
+                           PI_CODING_AGENT_DIR=str(root / "pi/agent"),
+                           PI_OFFLINE="1",
                            APERTURE_BRIDGE_ENDPOINT=f"http://127.0.0.1:{server.server_port}")
                 result = subprocess.run([
-                    "pig", "--model", "aperture-bridge/claude-sonnet-6-1", "--thinking", "high",
+                    "pi", "--model", "aperture-bridge/claude-sonnet-6-1", "--thinking", "high",
                     "--no-session", "--no-mcp", "--no-skills", "--no-prompt-templates",
                     "--no-context-files", "--tools", "bash", "--print", "Reply OK.",
                 ], env=env, text=True, capture_output=True, check=True, timeout=60)
@@ -92,6 +94,7 @@ class ApertureBridgeTest(unittest.TestCase):
             model("gpt-6.5-disabled", "/v1/responses", supports_reasoning=False),
             model("gpt-6.5-explicit-false", "/v1/responses", reasoning=False, supports_reasoning=True),
             model("unknown-reasoner", "/v1/responses", supports_reasoning=True),
+            model("bedrock-discontinued", "/bedrock/model/{model}/converse-stream"),
         ]
         server = http.server.HTTPServer(("127.0.0.1", 0), CatalogHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -100,15 +103,17 @@ class ApertureBridgeTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 (root / "home").mkdir()
-                extension = root / "pig/agent/extensions/aperture-bridge"
+                extension = root / "pi/agent/extensions/aperture-bridge"
                 extension.mkdir(parents=True)
                 (extension / "index.ts").symlink_to(PROVIDERS / "aperture-bridge.ts")
                 (extension / "catalog-cache.ts").symlink_to(PROVIDERS / "catalog-cache.ts")
-                env = dict(os.environ, HOME=str(root / "home"), PIG_HOME=str(root / "pig"),
+                env = dict(os.environ, HOME=str(root / "home"),
+                           PI_CODING_AGENT_DIR=str(root / "pi/agent"),
+                           PI_OFFLINE="1",
                            APERTURE_BRIDGE_ENDPOINT=f"http://127.0.0.1:{server.server_port}")
 
                 def listing():
-                    result = subprocess.run(["pig", "--list-models", "aperture-bridge"],
+                    result = subprocess.run(["pi", "--list-models", "aperture-bridge"],
                                             env=env, text=True, capture_output=True, check=True, timeout=60)
                     return {parts[1]: parts[4] for line in result.stdout.splitlines()
                             if len(parts := line.split()) >= 6 and parts[0] == "aperture-bridge"}

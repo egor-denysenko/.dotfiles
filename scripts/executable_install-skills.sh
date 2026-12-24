@@ -6,7 +6,7 @@ TARGET_DIR="$HOME/.agents/skills"
 
 # ── Harnesses ────────────────────────────────────────────────
 # opencode  → reads ~/.agents/skills/ directly
-# pi        → reads ~/.pi/agent/skills/ (symlinked)
+# pi        → reads ~/.agents/skills/ directly
 # agy       → reads ~/.gemini/skills/   (symlinked — shared by all agy products)
 HARNESSES=("opencode" "pi" "agy")
 
@@ -38,15 +38,6 @@ if [ -d "$SOURCE_DIR/dot_agents/skills" ]; then
 
   # Also copy any other top-level files or directories (excluding personal and vendored)
   find "$SOURCE_DIR/dot_agents/skills/" -maxdepth 1 -mindepth 1 -not -name "personal" -not -name "vendored" -exec cp -r {} "$TARGET_DIR/" \; 2>/dev/null || true
-fi
-
-# Pi's native config dir (~/.pi/agent/skills/) does not read from
-# ~/.agents/skills/ — symlink it so pi sees the same skills as opencode.
-PI_SKILLS="$HOME/.pi/agent/skills"
-if [ -d "$TARGET_DIR" ] && [ ! -e "$PI_SKILLS" ]; then
-  mkdir -p "$(dirname "$PI_SKILLS")"
-  ln -s "$TARGET_DIR" "$PI_SKILLS"
-  echo "Linked pi skills: $PI_SKILLS -> $TARGET_DIR"
 fi
 
 # Agy (antigravity cli) reads ~/.gemini/skills/ as the shared global

@@ -15,10 +15,4 @@ alias l="ls -lah"
 
 alias vim="nvim"
 alias mux="zellij"
-
-# Never alias grep to rg. Their flags are incompatible: grep -E means
-# "extended regex" but rg -E means --encoding, so `grep -E 'a|b'` dies with
-# "unknown encoding: a|b". Agent shells inherit these aliases, which turned
-# this into 31 failed tool calls across 12 pi sessions. Type `rg` when you
-# want ripgrep; use plain `grep` for POSIX semantics.
-
+alias lab="cd $HOME/homelab/"
